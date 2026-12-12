@@ -18,11 +18,21 @@ const app = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: process.env.CLIENT_URL || '*',
     credentials: true,
   })
 );
 app.use(express.json());
+
+// Connect MongoDB once per serverless instance.
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(500).json({ message: 'Database connection failed', error: error.message });
+  }
+});
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -57,4 +67,11 @@ const startServer = async () => {
   });
 };
 
-startServer();
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = app;
